@@ -41,6 +41,7 @@ import com.google.common.collect.ImmutableListMultimap;
 import com.google.common.collect.ImmutableMap;
 import com.linagora.calendar.storage.UserContactResolver.UserContact;
 import com.linagora.calendar.storage.UserNameResolver.UserNames;
+import com.unboundid.ldap.sdk.LDAPConnectionPool;
 import com.unboundid.ldap.sdk.LDAPException;
 
 public class LdapUserContactResolverTest {
@@ -59,8 +60,10 @@ public class LdapUserContactResolverTest {
         LdapVCardPropertiesConfiguration vcardPropertiesConfiguration = new LdapVCardPropertiesConfiguration(ImmutableMap.of(
             "description", "X-DESCRIPTION",
             "employeeNumber", "X-EMPLOYEE-NUMBER"));
-        LdapUserDAO ldapUserDAO = new LdapUserDAO(configuration, new LDAPConnectionFactory(configuration).getLdapConnectionPool(), vcardPropertiesConfiguration);
-        resolver = new LdapUserContactResolver(ldapUserDAO, new LdapUserContactMapper(vcardPropertiesConfiguration));
+        LDAPConnectionPool ldapConnectionPool = new LDAPConnectionFactory(configuration).getLdapConnectionPool();
+        LdapUserDAO ldapUserDAO = new LdapUserDAO(configuration, ldapConnectionPool, vcardPropertiesConfiguration);
+        resolver = new LdapUserContactResolver(ldapUserDAO, new LdapUserContactMapper(vcardPropertiesConfiguration),
+            new LdapPhotoHostDAO(ldapConnectionPool, vcardPropertiesConfiguration));
     }
 
     @Test

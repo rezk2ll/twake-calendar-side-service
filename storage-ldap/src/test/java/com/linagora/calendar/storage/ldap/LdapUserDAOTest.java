@@ -94,10 +94,10 @@ public class LdapUserDAOTest {
         LdapRepositoryConfiguration configuration = LdapRepositoryConfiguration.from(ldapRepositoryConfiguration(ldapExtension.ldapContainer(), Optional.of(ADMIN)));
         LdapUserDAO withDescription = new LdapUserDAO(configuration,
             new LDAPConnectionFactory(configuration).getLdapConnectionPool(),
-            new LdapVCardPropertiesConfiguration(ImmutableMap.of(), "description"));
+            new LdapVCardPropertiesConfiguration(ImmutableMap.of(), "description", Optional.empty()));
         LdapUserDAO withAbsentAttribute = new LdapUserDAO(configuration,
             new LDAPConnectionFactory(configuration).getLdapConnectionPool(),
-            new LdapVCardPropertiesConfiguration(ImmutableMap.of(), "pager"));
+            new LdapVCardPropertiesConfiguration(ImmutableMap.of(), "pager", Optional.empty()));
 
         // When james-user, who has a telephoneNumber, is looked up
         Username username = ldapUserDAO.getAllUsers().stream()

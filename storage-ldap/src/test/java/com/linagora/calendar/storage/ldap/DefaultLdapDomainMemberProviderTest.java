@@ -41,6 +41,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import com.unboundid.ldap.sdk.LDAPConnectionPool;
 import com.unboundid.ldap.sdk.LDAPException;
 
 public class DefaultLdapDomainMemberProviderTest {
@@ -53,10 +54,12 @@ public class DefaultLdapDomainMemberProviderTest {
     @BeforeEach
     void setUp() throws ConfigurationException, LDAPException {
         LdapRepositoryConfiguration configuration = LdapRepositoryConfiguration.from(ldapRepositoryConfiguration(ldapExtension.ldapContainer(), Optional.of(ADMIN)));
+        LDAPConnectionPool ldapConnectionPool = new LDAPConnectionFactory(configuration).getLdapConnectionPool();
         ldapDomainMemberProvider = new DefaultLdapDomainMemberProvider(
             configuration,
-            new LDAPConnectionFactory(configuration).getLdapConnectionPool(),
-            LdapVCardPropertiesConfiguration.EMPTY);
+            ldapConnectionPool,
+            LdapVCardPropertiesConfiguration.EMPTY,
+            new LdapPhotoHostDAO(ldapConnectionPool, LdapVCardPropertiesConfiguration.EMPTY));
     }
 
     @Test

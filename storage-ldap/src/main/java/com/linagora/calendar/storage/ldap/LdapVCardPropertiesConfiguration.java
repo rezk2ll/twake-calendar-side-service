@@ -20,6 +20,7 @@ package com.linagora.calendar.storage.ldap;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import org.apache.commons.configuration2.Configuration;
@@ -30,16 +31,19 @@ import com.google.common.base.Preconditions;
 import com.google.common.base.Splitter;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
+import com.unboundid.ldap.sdk.DN;
 
 /**
  * Maps LDAP attributes to the extended vCard properties of the domain member cards,
  * e.g. {@code ldap.vcard.extra.properties=twakeWorkspaceUrl:X-TWAKE-WORKPLACE-FQDN}, and names the
- * attribute their work telephone number is read from.
+ * attribute their work telephone number is read from and the base under which the hosts serving their pictures are read.
  */
 public record LdapVCardPropertiesConfiguration(ImmutableMap<String, String> vcardPropertyByLdapAttribute,
-                                               String telephoneAttribute) {
+                                               String telephoneAttribute,
+                                               Optional<String> photoBase) {
     public static final String LDAP_VCARD_EXTRA_PROPERTIES = "ldap.vcard.extra.properties";
     public static final String LDAP_VCARD_TELEPHONE_ATTRIBUTE = "ldap.vcard.telephone.attribute";
+    public static final String LDAP_VCARD_PHOTO_BASE = "ldap.vcard.photo.base";
     public static final String DEFAULT_TELEPHONE_ATTRIBUTE = "telephoneNumber";
     public static final LdapVCardPropertiesConfiguration EMPTY = new LdapVCardPropertiesConfiguration(ImmutableMap.of());
 
@@ -54,11 +58,16 @@ public record LdapVCardPropertiesConfiguration(ImmutableMap<String, String> vcar
             .collect(ImmutableMap.toImmutableMap(List::getFirst, List::getLast));
         String telephoneAttribute = StringUtils.defaultIfBlank(
             configuration.getString(LDAP_VCARD_TELEPHONE_ATTRIBUTE, null), DEFAULT_TELEPHONE_ATTRIBUTE).trim();
-        return new LdapVCardPropertiesConfiguration(mapping, telephoneAttribute);
+        // The configuration splits values on commas, which a DN has.
+        Optional<String> photoBase = Optional.ofNullable(
+            StringUtils.trimToNull(String.join(",", configuration.getStringArray(LDAP_VCARD_PHOTO_BASE))));
+        photoBase.ifPresent(base -> Preconditions.checkArgument(DN.isValidDN(base),
+            "Invalid '%s' '%s', expecting a DN", LDAP_VCARD_PHOTO_BASE, base));
+        return new LdapVCardPropertiesConfiguration(mapping, telephoneAttribute, photoBase);
     }
 
     public LdapVCardPropertiesConfiguration(ImmutableMap<String, String> vcardPropertyByLdapAttribute) {
-        this(vcardPropertyByLdapAttribute, DEFAULT_TELEPHONE_ATTRIBUTE);
+        this(vcardPropertyByLdapAttribute, DEFAULT_TELEPHONE_ATTRIBUTE, Optional.empty());
     }
 
     private static List<String> parseEntry(String entry) {

@@ -25,6 +25,7 @@ import jakarta.inject.Inject;
 import org.apache.james.core.Username;
 
 import com.linagora.calendar.storage.UserContactResolver;
+import com.unboundid.ldap.sdk.LDAPSearchException;
 
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -32,17 +33,27 @@ import reactor.core.scheduler.Schedulers;
 public class LdapUserContactResolver implements UserContactResolver {
     private final LdapUserDAO ldapUserDAO;
     private final LdapUserContactMapper ldapUserContactMapper;
+    private final LdapPhotoHostDAO ldapPhotoHostDAO;
 
     @Inject
-    public LdapUserContactResolver(LdapUserDAO ldapUserDAO, LdapUserContactMapper ldapUserContactMapper) {
+    public LdapUserContactResolver(LdapUserDAO ldapUserDAO, LdapUserContactMapper ldapUserContactMapper, LdapPhotoHostDAO ldapPhotoHostDAO) {
         this.ldapUserDAO = ldapUserDAO;
         this.ldapUserContactMapper = ldapUserContactMapper;
+        this.ldapPhotoHostDAO = ldapPhotoHostDAO;
     }
 
     @Override
     public Mono<Optional<UserContact>> resolve(Username username) {
-        return Mono.fromCallable(() -> ldapUserDAO.findByMail(username)
-                .map(ldapUserContactMapper::toUserContact))
+        return Mono.fromCallable(() -> findUser(username).map(ldapUserContactMapper::toUserContact))
             .subscribeOn(Schedulers.boundedElastic());
+    }
+
+    private Optional<LdapUser> findUser(Username username) throws LDAPSearchException {
+        Optional<LdapUser> user = ldapUserDAO.findByMail(username);
+        if (user.isEmpty()) {
+            return user;
+        }
+        Optional<String> photoHost = ldapPhotoHostDAO.findByMail(username);
+        return user.map(found -> found.withPhotoHost(photoHost));
     }
 }

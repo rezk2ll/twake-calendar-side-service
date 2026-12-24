@@ -688,3 +688,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: agent, to be confirmed by Benoit Tellier
 - Why: a work number or an extension changed in the admin panel reaches Contacts without waiting for the next LDAP synchronization. Reading LDAP keeps the card right when events arrive twice or out of order.
 - Scope: twake-extension `TWPCalendarMemberUpdateModule`, `TWPMemberUpdate*`.
+
+## 2026-12-24, [Tech] A member card points to the picture of the member
+
+- Decision: the card of a member in the `domain-members` address book carries a standard `PHOTO` with the address `https://<host>/public/avatar?fallback=404`. The host is the `twakeWorkspaceUrl` of the member's own entry, looked up by mail under `ldap.vcard.photo.base`, which may differ from the user base. Without that setting, the cards carry no picture. When several entries match, the card carries none. The synchronization of a domain does one more search, not one per member. A failure of that search is a directory failure, so a card never loses its picture because of it. The service neither fetches nor stores the picture.
+- Decided by: agent, to be confirmed by Benoit Tellier
+- Why: any CardDAV client can show the picture of a member from the standard property. With an address, a new picture shows without rewriting the card. The user base may hold accounts made for the protocols, without `twakeWorkspaceUrl`: the SSO can take an entry that has it for a user, so it is not copied there.
+- Scope: storage-ldap `LdapPhotoHostDAO`, `LdapVCardPropertiesConfiguration`, `LdapUserContactResolver`, `DefaultLdapDomainMemberProvider`, `LdapUserContactMapper`, storage-api `UserContactResolver`, calendar-dav `AddressBookContact`.

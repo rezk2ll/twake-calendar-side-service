@@ -21,9 +21,12 @@ package com.linagora.calendar.storage.ldap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.StringReader;
 import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
+import org.apache.commons.configuration2.PropertiesConfiguration;
+import org.apache.commons.configuration2.convert.DefaultListDelimiterHandler;
 import org.junit.jupiter.api.Test;
 
 import com.google.common.collect.ImmutableMap;
@@ -146,5 +149,44 @@ class LdapVCardPropertiesConfigurationTest {
 
         // Then the standard attribute is used
         assertThat(actual.telephoneAttribute()).isEqualTo("telephoneNumber");
+    }
+
+    @Test
+    void fromShouldReadPhotoBaseWhenValuesAreSplitOnCommas() throws Exception {
+        // Given a photo base in a configuration that splits its values on commas, as configuration.properties does
+        PropertiesConfiguration configuration = new PropertiesConfiguration();
+        configuration.setListDelimiterHandler(new DefaultListDelimiterHandler(','));
+        configuration.read(new StringReader("ldap.vcard.photo.base=ou=b2b,dc=example,dc=com"));
+
+        // When the configuration is read
+        LdapVCardPropertiesConfiguration actual = LdapVCardPropertiesConfiguration.from(configuration);
+
+        // Then the whole DN is kept
+        assertThat(actual.photoBase()).contains("ou=b2b,dc=example,dc=com");
+    }
+
+    @Test
+    void fromShouldReadNoPhotoBaseWhenBlank() {
+        // Given a blank photo base
+        MapConfiguration configuration = new MapConfiguration(Map.of(
+            "ldap.vcard.photo.base", " "));
+
+        // When the configuration is read
+        LdapVCardPropertiesConfiguration actual = LdapVCardPropertiesConfiguration.from(configuration);
+
+        // Then the cards carry no picture
+        assertThat(actual.photoBase()).isEmpty();
+    }
+
+    @Test
+    void fromShouldRejectPhotoBaseThatIsNotADn() {
+        // Given a photo base that is not a DN
+        MapConfiguration configuration = new MapConfiguration(Map.of(
+            "ldap.vcard.photo.base", "twakeWorkspaceUrl"));
+
+        // When the configuration is read
+        // Then it is rejected
+        assertThatThrownBy(() -> LdapVCardPropertiesConfiguration.from(configuration))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 }

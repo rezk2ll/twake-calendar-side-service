@@ -27,6 +27,7 @@ import org.apache.james.user.ldap.LdapRepositoryConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.google.common.collect.ImmutableMap;
 import com.unboundid.ldap.sdk.Filter;
 import com.unboundid.ldap.sdk.LDAPConnectionPool;
 import com.unboundid.ldap.sdk.LDAPSearchException;
@@ -46,14 +47,17 @@ public class DefaultLdapDomainMemberProvider implements LdapDomainMemberProvider
     private final LdapRepositoryConfiguration ldapRepositoryConfiguration;
     private final LDAPConnectionPool ldapConnectionPool;
     private final LdapVCardPropertiesConfiguration vcardPropertiesConfiguration;
+    private final LdapPhotoHostDAO ldapPhotoHostDAO;
 
     @Inject
     public DefaultLdapDomainMemberProvider(LdapRepositoryConfiguration ldapRepositoryConfiguration,
                                            LDAPConnectionPool ldapConnectionPool,
-                                           LdapVCardPropertiesConfiguration vcardPropertiesConfiguration) {
+                                           LdapVCardPropertiesConfiguration vcardPropertiesConfiguration,
+                                           LdapPhotoHostDAO ldapPhotoHostDAO) {
         this.ldapRepositoryConfiguration = ldapRepositoryConfiguration;
         this.ldapConnectionPool = ldapConnectionPool;
         this.vcardPropertiesConfiguration = vcardPropertiesConfiguration;
+        this.ldapPhotoHostDAO = ldapPhotoHostDAO;
     }
 
     @Override
@@ -63,8 +67,11 @@ public class DefaultLdapDomainMemberProvider implements LdapDomainMemberProvider
             try {
                 Filter filter = buildFilter(domain, additionalFilter);
                 SearchResult searchResult = ldapConnectionPool.search(baseDn, SearchScope.SUB, filter);
+                ImmutableMap<String, String> photoHosts = ldapPhotoHostDAO.findByDomain(domain);
                 return Flux.fromIterable(searchResult.getSearchEntries())
-                    .flatMap(entry -> Mono.fromCallable(() -> LdapUser.fromLdapEntry(entry, vcardPropertiesConfiguration)));
+                    .flatMap(entry -> Mono.fromCallable(() -> LdapUser.fromLdapEntry(entry, vcardPropertiesConfiguration)))
+                    .map(user -> user.withPhotoHost(user.mail()
+                        .map(mail -> photoHosts.get(LdapPhotoHostDAO.normalize(mail.asString())))));
             } catch (LDAPSearchException e) {
                 return Flux.error(e);
             }
