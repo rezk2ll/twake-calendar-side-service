@@ -98,6 +98,7 @@ public class DomainMemberCardRenaming {
             .displayName(renamed.fullName())
             .mail(renamed.username().asString())
             .telephoneNumber(previousContact.telephoneNumber())
+            .photoUrl(previousContact.photoUrl())
             .extraProperties(previousContact.extraProperties())
             .build();
     }

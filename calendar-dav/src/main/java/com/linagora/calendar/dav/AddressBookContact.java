@@ -39,9 +39,11 @@ import com.linagora.calendar.storage.UserContactResolver.UserContact;
 import ezvcard.Ezvcard;
 import ezvcard.VCard;
 import ezvcard.VCardVersion;
+import ezvcard.parameter.ImageType;
 import ezvcard.parameter.TelephoneType;
 import ezvcard.property.Email;
 import ezvcard.property.FormattedName;
+import ezvcard.property.Photo;
 import ezvcard.property.RawProperty;
 import ezvcard.property.StructuredName;
 import ezvcard.property.Telephone;
@@ -54,9 +56,11 @@ public record AddressBookContact(Optional<String> uid,
                                  Optional<String> displayName,
                                  Optional<MailAddress> mail,
                                  Optional<String> telephoneNumber,
+                                 Optional<String> photoUrl,
                                  ImmutableListMultimap<String, String> extraProperties) {
 
     private static final String EXTENDED_PROPERTY_PREFIX = "X-";
+    private static final ImageType UNKNOWN_IMAGE_TYPE = null;
     private static final char NON_BREAKING_SPACE = ' ';
 
     public static class DavContactCardParseException extends RuntimeException {
@@ -72,6 +76,7 @@ public record AddressBookContact(Optional<String> uid,
         private Optional<String> displayName = Optional.empty();
         private Optional<MailAddress> mail = Optional.empty();
         private Optional<String> telephoneNumber = Optional.empty();
+        private Optional<String> photoUrl = Optional.empty();
         private ImmutableListMultimap<String, String> extraProperties = ImmutableListMultimap.of();
 
         public Builder uid(String uid) {
@@ -139,6 +144,11 @@ public record AddressBookContact(Optional<String> uid,
             return this;
         }
 
+        public Builder photoUrl(Optional<String> photoUrl) {
+            this.photoUrl = photoUrl;
+            return this;
+        }
+
         public Builder extraProperties(ImmutableListMultimap<String, String> extraProperties) {
             this.extraProperties = extraProperties;
             return this;
@@ -149,13 +159,14 @@ public record AddressBookContact(Optional<String> uid,
                 .givenName(userContact.givenName())
                 .displayName(userContact.displayName())
                 .telephoneNumber(userContact.telephoneNumber())
+                .photoUrl(userContact.photoUrl())
                 .extraProperties(userContact.extraProperties());
         }
 
         // Text values are normalized, blank ones being dropped, so that a contact equals the card it is written to and read back from.
         public AddressBookContact build() {
             return new AddressBookContact(uid, normalize(familyName), normalize(givenName), normalize(displayName), mail,
-                normalizeTelephone(telephoneNumber), normalize(extraProperties));
+                normalizeTelephone(telephoneNumber), normalize(photoUrl), normalize(extraProperties));
         }
 
         private static Optional<String> normalize(Optional<String> value) {
@@ -254,6 +265,11 @@ public record AddressBookContact(Optional<String> uid,
             .map(tel -> StringUtils.defaultIfEmpty(tel.getText(),
                 Optional.ofNullable(tel.getUri()).map(TelUri::getNumber).orElse(null)));
 
+        Optional<String> photoUrl = vcard.getPhotos().stream()
+            .map(Photo::getUrl)
+            .filter(StringUtils::isNotEmpty)
+            .findFirst();
+
         Optional<String> uid = Optional.ofNullable(vcard.getUid())
             .map(Uid::getValue)
             .filter(StringUtils::isNotEmpty);
@@ -265,6 +281,7 @@ public record AddressBookContact(Optional<String> uid,
             .displayName(displayName)
             .mail(mail)
             .telephoneNumber(telephone)
+            .photoUrl(photoUrl)
             .extraProperties(extraProperties(vcard))
             .build();
     }
@@ -288,6 +305,7 @@ public record AddressBookContact(Optional<String> uid,
             && Objects.equals(displayName, other.displayName)
             && Objects.equals(mail, other.mail)
             && Objects.equals(telephoneNumber, other.telephoneNumber)
+            && Objects.equals(photoUrl, other.photoUrl)
             && Objects.equals(extraProperties, other.extraProperties);
     }
 
@@ -319,6 +337,9 @@ public record AddressBookContact(Optional<String> uid,
                 tel.getTypes().add(TelephoneType.WORK);
                 vcard.addTelephoneNumber(tel);
             });
+
+        this.photoUrl()
+            .ifPresent(url -> vcard.addPhoto(new Photo(url, UNKNOWN_IMAGE_TYPE)));
 
         this.extraProperties()
             .forEach(vcard::addExtendedProperty);

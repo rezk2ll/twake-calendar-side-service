@@ -20,13 +20,18 @@ package com.linagora.calendar.storage.ldap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.google.common.collect.ImmutableListMultimap;
 import com.google.common.collect.ImmutableMap;
 import com.linagora.calendar.storage.UserContactResolver.UserContact;
 
 class LdapUserContactMapperTest {
+    private static final LdapUserContactMapper PHOTO_MAPPER = new LdapUserContactMapper(LdapVCardPropertiesConfiguration.EMPTY);
 
     @Test
     void toUserContactShouldWriteMappedAttributeUnderItsVCardProperty() {
@@ -83,5 +88,34 @@ class LdapUserContactMapperTest {
         // Then only the present attribute is carried
         assertThat(contact.extraProperties())
             .isEqualTo(ImmutableListMultimap.of("X-DESCRIPTION", "abcdef"));
+    }
+
+    @Test
+    void toUserContactShouldPointToThePictureServedByTheHostOfTheUser() {
+        // Given a user whose picture host is known
+        // When the contact of that user is built
+        UserContact contact = PHOTO_MAPPER.toUserContact(userWithPhotoHost("alice.example.com"));
+
+        // Then it points to the picture
+        assertThat(contact.photoUrl()).contains("https://alice.example.com/public/avatar?fallback=404");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://alice.example.com", "alice.example.com/path", "alice.example.com:8080", "a@example.com", "alice", "alice.example.com\n"})
+    void toUserContactShouldCarryNoPictureWhenTheHostIsNotAHostName(String value) {
+        // Given a user whose picture host is not a bare host name
+        // When the contact of that user is built
+        UserContact contact = PHOTO_MAPPER.toUserContact(userWithPhotoHost(value));
+
+        // Then it has no picture
+        assertThat(contact.photoUrl()).isEmpty();
+    }
+
+    private static LdapUser userWithPhotoHost(String host) {
+        return LdapUser.builder()
+            .cn("Alice Martin")
+            .sn("Martin")
+            .build()
+            .withPhotoHost(Optional.of(host));
     }
 }

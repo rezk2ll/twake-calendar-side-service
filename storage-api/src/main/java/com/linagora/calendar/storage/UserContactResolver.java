@@ -36,6 +36,7 @@ public interface UserContactResolver {
                        Optional<String> familyName,
                        Optional<String> displayName,
                        Optional<String> telephoneNumber,
+                       Optional<String> photoUrl,
                        ImmutableListMultimap<String, String> extraProperties) {
 
         public static class Builder {
@@ -44,6 +45,7 @@ public interface UserContactResolver {
             private Optional<String> familyName = Optional.empty();
             private Optional<String> displayName = Optional.empty();
             private Optional<String> telephoneNumber = Optional.empty();
+            private Optional<String> photoUrl = Optional.empty();
             private ImmutableListMultimap<String, String> extraProperties = ImmutableListMultimap.of();
 
             public Builder names(Optional<UserNames> names) {
@@ -71,13 +73,18 @@ public interface UserContactResolver {
                 return this;
             }
 
+            public Builder photoUrl(Optional<String> photoUrl) {
+                this.photoUrl = photoUrl;
+                return this;
+            }
+
             public Builder extraProperties(ImmutableListMultimap<String, String> extraProperties) {
                 this.extraProperties = extraProperties;
                 return this;
             }
 
             public UserContact build() {
-                return new UserContact(names, givenName, familyName, displayName, telephoneNumber, extraProperties);
+                return new UserContact(names, givenName, familyName, displayName, telephoneNumber, photoUrl, extraProperties);
             }
         }
 

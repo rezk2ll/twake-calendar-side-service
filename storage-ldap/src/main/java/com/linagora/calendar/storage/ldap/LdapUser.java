@@ -39,7 +39,8 @@ public record LdapUser(Optional<String> uid,
                        Optional<MailAddress> mail,
                        Optional<String> telephoneNumber,
                        Optional<String> displayName,
-                       ImmutableMap<String, String> extraAttributes) {
+                       ImmutableMap<String, String> extraAttributes,
+                       Optional<String> photoHost) {
     public static class Builder {
         private Optional<String> uid = Optional.empty();
         private Optional<String> cn = Optional.empty();
@@ -91,7 +92,7 @@ public record LdapUser(Optional<String> uid,
         }
 
         public LdapUser build() {
-            return new LdapUser(uid, cn, sn, givenName, mail, telephoneNumber, displayName, extraAttributes);
+            return new LdapUser(uid, cn, sn, givenName, mail, telephoneNumber, displayName, extraAttributes, Optional.empty());
         }
     }
 
@@ -135,6 +136,10 @@ public record LdapUser(Optional<String> uid,
                 .map(value -> Map.entry(name, value))
                 .stream())
             .collect(ImmutableMap.toImmutableMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
+    public LdapUser withPhotoHost(Optional<String> photoHost) {
+        return new LdapUser(uid, cn, sn, givenName, mail, telephoneNumber, displayName, extraAttributes, photoHost);
     }
 
     public UserNames toUserNames() {

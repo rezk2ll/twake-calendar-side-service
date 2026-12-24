@@ -586,6 +586,45 @@ public class AddressBookContactTest {
             assertThat(card.toVcardString()).contains("X-INFO:abcdef\r\nX-INFO:R&D\r\n");
             assertThat(contacts).containsExactly(card);
         }
+
+        @Test
+        void shouldRoundTripPhotoUrl() {
+            // Given a contact whose picture is served at an address
+            AddressBookContact card = AddressBookContact.builder()
+                .uid("uid-photo")
+                .mail("alice@example.com")
+                .photoUrl(Optional.of("https://alice.example.com/public/avatar?fallback=404"))
+                .build();
+
+            // When the card is written then parsed back, as a vCard and as the jCard the DAV server gives
+            List<AddressBookContact> fromVcard = AddressBookContact.parse(card.toVcardBytes());
+            List<AddressBookContact> fromJcard = AddressBookContact.parseJCard("""
+                ["vcard", [
+                  ["version", {}, "text", "4.0"],
+                  ["uid", {}, "text", "uid-photo"],
+                  ["email", {}, "text", "alice@example.com"],
+                  ["photo", {}, "uri", "https://alice.example.com/public/avatar?fallback=404"]
+                ]]""");
+
+            // Then the address is written as a standard property and read back
+            assertThat(card.toVcardString()).contains("PHOTO:https://alice.example.com/public/avatar?fallback=404\r\n");
+            assertThat(fromVcard).containsExactly(card);
+            assertThat(fromJcard).containsExactly(card);
+        }
+
+        @Test
+        void contactsShouldDifferByTheirPhotoUrl() {
+            // Given the same contact with and without a picture
+            AddressBookContact without = AddressBookContact.builder().mail("alice@example.com").build();
+            AddressBookContact with = AddressBookContact.builder()
+                .mail("alice@example.com")
+                .photoUrl(Optional.of("https://alice.example.com/public/avatar?fallback=404"))
+                .build();
+
+            // When they are compared
+            // Then their content differs, so that the card gets rewritten
+            assertThat(with.hasSameContentAs(without)).isFalse();
+        }
     }
 
     @Nested

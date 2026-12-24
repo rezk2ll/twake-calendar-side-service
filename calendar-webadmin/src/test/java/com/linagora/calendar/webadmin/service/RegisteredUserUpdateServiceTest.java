@@ -26,6 +26,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -60,6 +61,7 @@ import com.mongodb.reactivestreams.client.MongoDatabase;
 
 class RegisteredUserUpdateServiceTest {
     private static final String TELEPHONE = "+33612345678";
+    private static final String PHOTO_URL = "https://alice.example.com/public/avatar?fallback=404";
 
     @RegisterExtension
     static SabreDavExtension sabreDavExtension = SabreDavExtension.shared();
@@ -168,6 +170,7 @@ class RegisteredUserUpdateServiceTest {
                 assertThat(card.contact().familyName()).contains("User");
                 assertThat(card.contact().displayName()).contains("Renamed User");
                 assertThat(card.contact().telephoneNumber()).contains(TELEPHONE);
+                assertThat(card.contact().photoUrl()).contains(PHOTO_URL);
             });
     }
 
@@ -204,6 +207,7 @@ class RegisteredUserUpdateServiceTest {
             .familyName("Name")
             .displayName("Previous Name")
             .telephoneNumber(TELEPHONE)
+            .photoUrl(Optional.of(PHOTO_URL))
             .build();
         cardDavClient.upsertContactDomainMembers(domain.id(), contact.vcardUid(), contact.toVcardBytes()).block();
         return contact;

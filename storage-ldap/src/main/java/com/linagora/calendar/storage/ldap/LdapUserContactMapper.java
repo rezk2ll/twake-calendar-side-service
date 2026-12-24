@@ -20,6 +20,7 @@ package com.linagora.calendar.storage.ldap;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import jakarta.inject.Inject;
 
@@ -35,6 +36,8 @@ import com.linagora.calendar.storage.UserContactResolver.UserContact;
  * they are mapped to by {@link LdapVCardPropertiesConfiguration}.
  */
 public class LdapUserContactMapper {
+    private static final Pattern HOST_NAME = Pattern.compile("[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+");
+
     private final LdapVCardPropertiesConfiguration vcardPropertiesConfiguration;
 
     @Inject
@@ -49,8 +52,16 @@ public class LdapUserContactMapper {
             .givenName(resolveGivenName(ldapUser))
             .displayName(resolveDisplayName(ldapUser))
             .telephoneNumber(ldapUser.telephoneNumber())
+            .photoUrl(photoUrl(ldapUser))
             .extraProperties(extraProperties(ldapUser))
             .build();
+    }
+
+    // Without a picture, the host answers 404 rather than a default one: the reader then shows its own.
+    private Optional<String> photoUrl(LdapUser ldapUser) {
+        return ldapUser.photoHost()
+            .filter(HOST_NAME.asMatchPredicate())
+            .map(host -> "https://" + host + "/public/avatar?fallback=404");
     }
 
     // Several LDAP attributes may be mapped to the same vCard property: each present value is kept, in the configuration order.
